@@ -37,6 +37,10 @@ public class Member implements Comparable<Member> {
         setBorrowedCount(this.borrowedCount + 1);
     }
 
+    public void decrementBorrowedCount() {
+        setBorrowedCount(Math.max(0, this.borrowedCount - 1));
+    }
+
     @Override
     public int compareTo(Member other) {
         return Integer.compare(other.borrowedCount, this.borrowedCount);
