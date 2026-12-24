@@ -11,14 +11,7 @@ public class Book extends LibraryItem {
     public String getAuthor() { return author; }
 
     public void setAuthor(String author) {
-        if (author == null || author.isBlank()) {
-            throw new IllegalArgumentException("Author cannot be blank");
-        }
+        if (author == null || author.isBlank()) throw new IllegalArgumentException("Author cannot be blank");
         this.author = author;
-    }
-
-    @Override
-    public String toString() {
-        return "Book{id='" + getId() + "', title='" + getTitle() + "', author='" + author + "', borrowed=" + isBorrowed() + "}";
     }
 }

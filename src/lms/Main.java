@@ -1,9 +1,6 @@
 package lms;
 
-import lms.model.Book;
-import lms.model.DVD;
-import lms.model.Staff;
-import lms.model.Student;
+import lms.model.*;
 import lms.service.Library;
 
 public class Main {
@@ -18,8 +15,8 @@ public class Main {
         library.addItem(b2);
         library.addItem(d1);
 
-        library.addMember(new Student("S001", "Nadeesha Perera"));
-        library.addMember(new Staff("ST01", "Kasun Silva"));
+        library.addMember(new Student("M001", "Nadeesha Perera"));
+        library.addMember(new Staff("M002", "Mr. Kasun Silva"));
 
         library.listItems();
         library.listMembers();
