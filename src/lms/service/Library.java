@@ -1,5 +1,7 @@
 package lms.service;
 
+import lms.exception.ItemNotAvailableException;
+import lms.exception.MemberNotFoundException;
 import lms.model.Book;
 import lms.model.DVD;
 import lms.model.LibraryItem;
@@ -30,9 +32,7 @@ public class Library {
         System.out.println("Added via addItem(DVD): " + dvd.getTitle());
     }
 
-    public void addMember(Member member) {
-        members.add(member);
-    }
+    public void addMember(Member member) { members.add(member); }
 
     public void printAllLateFees(int daysLate) {
         System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
@@ -41,8 +41,32 @@ public class Library {
         }
     }
 
-    public void lend(Loanable thing, Member member) {
+    public void lend(Loanable thing, Member member) throws ItemNotAvailableException {
         thing.loan(member);
+    }
+
+    public Member findMember(String memberId) {
+        for (Member m : members) {
+            if (m.getMemberId().equals(memberId)) return m;
+        }
+        throw new MemberNotFoundException(memberId);
+    }
+
+    public LibraryItem findItem(String itemId) throws ItemNotAvailableException {
+        for (LibraryItem i : items) {
+            if (i.getId().equals(itemId)) return i;
+        }
+        throw new ItemNotAvailableException("No item with id '" + itemId + "'");
+    }
+
+    public void borrowItem(String itemId, String memberId) throws ItemNotAvailableException {
+        Member member = findMember(memberId);
+        LibraryItem item = findItem(itemId);
+        item.loan(member);
+    }
+
+    public void returnItem(String itemId) throws ItemNotAvailableException {
+        findItem(itemId).returnItem();
     }
 
     public void reserveIfPossible(LibraryItem item, Member member) {
