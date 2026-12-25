@@ -13,16 +13,17 @@ public class MainFrame extends JFrame {
     private final LibraryController controller;
     private final DefaultTableModel tableModel;
     private final JTable table;
-
     private final JTextField idField = new JTextField(12);
     private final JTextField titleField = new JTextField(12);
     private final JTextField detailField = new JTextField(12);
     private final JComboBox<String> typeBox = new JComboBox<>(new String[]{"Book", "DVD", "Magazine"});
     private final JComboBox<String> memberBox = new JComboBox<>();
-
     private final JButton addButton = new JButton("Add Item");
     private final JButton borrowButton = new JButton("Borrow");
     private final JButton returnButton = new JButton("Return");
+    private final JButton reportButton = new JButton("Loan Report");
+    private final JTextField searchField = new JTextField(16);
+    private final JButton searchButton = new JButton("Search");
     private final JLabel statusLabel = new JLabel(" Ready");
 
     public MainFrame(LibraryController controller) {
@@ -31,10 +32,7 @@ public class MainFrame extends JFrame {
 
         String[] columns = {"ID", "Title", "Type", "Detail", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int col) {
-                return false;
-            }
+            @Override public boolean isCellEditable(int row, int col) { return false; }
         };
         table = new JTable(tableModel);
         table.setRowHeight(24);
@@ -45,11 +43,11 @@ public class MainFrame extends JFrame {
 
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 8));
         form.setBorder(BorderFactory.createTitledBorder("New item"));
-        form.add(new JLabel("Type:"));   form.add(typeBox);
-        form.add(new JLabel("ID:"));     form.add(idField);
-        form.add(new JLabel("Title:"));  form.add(titleField);
-        form.add(new JLabel("Detail:")); form.add(detailField);
-        form.add(new JLabel(""));        form.add(addButton);
+        form.add(new JLabel("Type:"));    form.add(typeBox);
+        form.add(new JLabel("ID:"));      form.add(idField);
+        form.add(new JLabel("Title:"));   form.add(titleField);
+        form.add(new JLabel("Detail:"));  form.add(detailField);
+        form.add(new JLabel(""));         form.add(addButton);
 
         JPanel west = new JPanel(new BorderLayout());
         west.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 4));
@@ -59,25 +57,36 @@ public class MainFrame extends JFrame {
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
         heading.setBorder(BorderFactory.createEmptyBorder(10, 0, 6, 0));
 
+        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 2));
+        searchBar.add(new JLabel("Search:"));
+        searchBar.add(searchField);
+        searchBar.add(searchButton);
+
+        JPanel north = new JPanel(new BorderLayout());
+        north.add(heading, BorderLayout.NORTH);
+        north.add(searchBar, BorderLayout.CENTER);
+
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         buttons.add(new JLabel("Member:"));
         buttons.add(memberBox);
         buttons.add(borrowButton);
         buttons.add(returnButton);
+        buttons.add(reportButton);
 
         JPanel south = new JPanel(new BorderLayout());
         south.add(statusLabel, BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
 
         setLayout(new BorderLayout());
-        add(heading, BorderLayout.NORTH);
+        add(north, BorderLayout.NORTH);
         add(west, BorderLayout.WEST);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
 
         wireEvents();
+
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(920, 460);
+        setSize(1020, 480);
         setLocationRelativeTo(null);
         loadMembers();
         refreshTable();
@@ -87,20 +96,18 @@ public class MainFrame extends JFrame {
         addButton.addActionListener(e -> onAdd());
         borrowButton.addActionListener(e -> onBorrow());
         returnButton.addActionListener(e -> onReturn());
+        searchButton.addActionListener(e -> refreshTable());
+        searchField.addActionListener(e -> refreshTable()); // Enter key
+        reportButton.addActionListener(e -> JOptionPane.showMessageDialog(
+                this, controller.loanReport(), "Loan report", JOptionPane.INFORMATION_MESSAGE));
     }
 
     private void onAdd() {
         try {
-            controller.addItem(
-                    (String) typeBox.getSelectedItem(),
-                    idField.getText().trim(),
-                    titleField.getText(),
-                    detailField.getText()
-            );
+            controller.addItem((String) typeBox.getSelectedItem(),
+                    idField.getText().trim(), titleField.getText(), detailField.getText());
             setStatus("Added " + titleField.getText().trim());
-            idField.setText("");
-            titleField.setText("");
-            detailField.setText("");
+            idField.setText(""); titleField.setText(""); detailField.setText("");
             refreshTable();
         } catch (IllegalArgumentException ex) {
             showError("Cannot add item", ex.getMessage());
@@ -137,12 +144,8 @@ public class MainFrame extends JFrame {
     private String selectedItemId() {
         int row = table.getSelectedRow();
         if (row < 0) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Select a row in the table first.",
-                    "Nothing selected",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            JOptionPane.showMessageDialog(this, "Select a row in the table first.",
+                    "Nothing selected", JOptionPane.INFORMATION_MESSAGE);
             return null;
         }
         return (String) tableModel.getValueAt(row, 0);
@@ -166,11 +169,9 @@ public class MainFrame extends JFrame {
 
     private void refreshTable() {
         tableModel.setRowCount(0);
-        for (LibraryItem item : controller.getItems()) {
+        for (LibraryItem item : controller.search(searchField.getText())) {
             tableModel.addRow(new Object[]{
-                    item.getId(),
-                    item.getTitle(),
-                    item.getClass().getSimpleName(),
+                    item.getId(), item.getTitle(), item.getClass().getSimpleName(),
                     detailOf(item),
                     item.isBorrowed() ? "On loan: " + item.getBorrower().getName() : "Available"
             });

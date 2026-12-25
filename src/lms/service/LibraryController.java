@@ -36,6 +36,32 @@ public class LibraryController {
         return library.getItems();
     }
 
+    public List<LibraryItem> search(String text) {
+        return (text == null || text.isBlank()) ? library.getItems() : library.search(text);
+    }
+
+    public String loanReport() {
+        var counts = library.loansPerMember();
+        if (counts.isEmpty()) {
+            return "No items are currently on loan.";
+        }
+
+        StringBuilder sb = new StringBuilder("Items currently on loan:\n");
+        counts.forEach((name, n) -> sb.append("  ").append(name).append(": ").append(n).append('\n'));
+        sb.append("\nAvailable: ").append(library.availableItems().size());
+
+        // Task 5: visible output of custom stream query
+        List<String> borrowedBooks = library.borrowedBookTitlesSorted();
+        sb.append("\n\nBorrowed books (A-Z):\n");
+        if (borrowedBooks.isEmpty()) {
+            sb.append("  (none)");
+        } else {
+            borrowedBooks.forEach(title -> sb.append("  - ").append(title).append('\n'));
+        }
+
+        return sb.toString();
+    }
+
     public List<Member> getMembers() {
         return library.getMembers();
     }
