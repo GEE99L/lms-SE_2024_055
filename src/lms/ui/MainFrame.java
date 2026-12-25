@@ -5,6 +5,7 @@ import lms.exception.ItemNotAvailableException;
 import lms.exception.MemberNotFoundException;
 import lms.model.*;
 import lms.service.LibraryController;
+import lms.service.OverdueChecker;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -26,6 +27,9 @@ public class MainFrame extends JFrame {
     private final JButton reportButton = new JButton("Loan Report");
     private final JButton newMemberButton = new JButton("New Member...");
     private final JButton historyButton = new JButton("Loan History");
+    private final JButton importButton = new JButton("Import Sample Books");
+    private final JProgressBar progressBar = new JProgressBar(0, 100);
+    private final JLabel overdueLabel = new JLabel("Overdue: checking...");
     private final JTextField searchField = new JTextField(16);
     private final JButton searchButton = new JButton("Search");
     private final JLabel statusLabel = new JLabel(" Ready");
@@ -81,6 +85,12 @@ public class MainFrame extends JFrame {
 
         JPanel south = new JPanel(new BorderLayout());
         south.add(statusLabel, BorderLayout.WEST);
+        progressBar.setStringPainted(true);
+        progressBar.setVisible(false);
+        JPanel middle = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 6));
+        middle.add(overdueLabel);
+        middle.add(progressBar);
+        south.add(middle, BorderLayout.CENTER);
         south.add(buttons, BorderLayout.EAST);
 
         setLayout(new BorderLayout());
@@ -96,6 +106,9 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);
         loadMembers();
         refreshTable();
+        OverdueChecker.start(controller, 3000, count ->
+                SwingUtilities.invokeLater(() -> overdueLabel.setText(
+                        "Overdue (>" + LibraryController.loanDays() + " days): " + count)));
     }
 
     private void wireEvents() {
@@ -103,6 +116,7 @@ public class MainFrame extends JFrame {
         borrowButton.addActionListener(e -> onBorrow());
         returnButton.addActionListener(e -> onReturn());
         newMemberButton.addActionListener(e -> onNewMember());
+        importButton.addActionListener(e -> onImport());
         historyButton.addActionListener(e -> onLoanHistory());
         searchButton.addActionListener(e -> refreshTable());
         searchField.addActionListener(e -> refreshTable()); // Enter key
@@ -262,4 +276,16 @@ public class MainFrame extends JFrame {
         if (item instanceof Magazine m) return "Issue " + m.getIssueNumber();
         return "";
     }
+    private void onImport() {
+        importButton.setEnabled(false);
+        progressBar.setValue(0);
+        progressBar.setString(null);
+        progressBar.setVisible(true);
+        new ImportWorker(controller, progressBar, () -> {
+            importButton.setEnabled(true);
+            refreshTable();
+            setStatus("Import finished");
+        }).execute();
+    }
+
 }
