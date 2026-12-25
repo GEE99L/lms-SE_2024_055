@@ -19,20 +19,23 @@ public class Library {
 
     public void addItem(LibraryItem item) {
         items.add(item);
-        System.out.println("Added via addItem(LibraryItem): " + item.getTitle());
     }
 
     public void addItem(Book book) {
         items.add(book);
-        System.out.println("Added via addItem(Book): " + book.getTitle());
     }
 
     public void addItem(DVD dvd) {
         items.add(dvd);
-        System.out.println("Added via addItem(DVD): " + dvd.getTitle());
     }
 
-    public void addMember(Member member) { members.add(member); }
+    public boolean hasItem(String id) {
+        return items.stream().anyMatch(item -> item.getId().equalsIgnoreCase(id));
+    }
+
+    public void addMember(Member member) {
+        members.add(member);
+    }
 
     public void printAllLateFees(int daysLate) {
         System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
@@ -96,6 +99,11 @@ public class Library {
         for (Member m : members) System.out.println(m);
     }
 
-    public List<LibraryItem> getItems() { return items; }
-    public List<Member> getMembers() { return members; }
+    public List<LibraryItem> getItems() {
+        return items;
+    }
+
+    public List<Member> getMembers() {
+        return members;
+    }
 }
