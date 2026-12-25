@@ -1,34 +1,44 @@
 package lms.ui;
 
+import lms.exception.ItemNotAvailableException;
+import lms.exception.MemberNotFoundException;
 import lms.model.*;
-import lms.service.Library;
+import lms.service.LibraryController;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 
 public class MainFrame extends JFrame {
-    private final Library library;
+    private final LibraryController controller;
     private final DefaultTableModel tableModel;
+    private final JTable table;
 
     private final JTextField idField = new JTextField(12);
     private final JTextField titleField = new JTextField(12);
     private final JTextField detailField = new JTextField(12);
     private final JComboBox<String> typeBox = new JComboBox<>(new String[]{"Book", "DVD", "Magazine"});
+    private final JComboBox<String> memberBox = new JComboBox<>();
 
     private final JButton addButton = new JButton("Add Item");
     private final JButton borrowButton = new JButton("Borrow");
     private final JButton returnButton = new JButton("Return");
     private final JLabel statusLabel = new JLabel(" Ready");
 
-    public MainFrame(Library library) {
+    public MainFrame(LibraryController controller) {
         super("Library Management System");
-        this.library = library;
+        this.controller = controller;
 
         String[] columns = {"ID", "Title", "Type", "Detail", "Status"};
-        tableModel = new DefaultTableModel(columns, 0);
-        JTable table = new JTable(tableModel);
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int col) {
+                return false;
+            }
+        };
+        table = new JTable(tableModel);
         table.setRowHeight(24);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getColumnModel().getColumn(1).setPreferredWidth(200);
         table.getColumnModel().getColumn(3).setPreferredWidth(140);
         table.getColumnModel().getColumn(4).setPreferredWidth(190);
@@ -50,6 +60,8 @@ public class MainFrame extends JFrame {
         heading.setBorder(BorderFactory.createEmptyBorder(10, 0, 6, 0));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        buttons.add(new JLabel("Member:"));
+        buttons.add(memberBox);
         buttons.add(borrowButton);
         buttons.add(returnButton);
 
@@ -63,21 +75,104 @@ public class MainFrame extends JFrame {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
 
+        wireEvents();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(820, 460);
+        setSize(920, 460);
         setLocationRelativeTo(null);
+        loadMembers();
         refreshTable();
+    }
+
+    private void wireEvents() {
+        addButton.addActionListener(e -> onAdd());
+        borrowButton.addActionListener(e -> onBorrow());
+        returnButton.addActionListener(e -> onReturn());
+    }
+
+    private void onAdd() {
+        try {
+            controller.addItem(
+                    (String) typeBox.getSelectedItem(),
+                    idField.getText().trim(),
+                    titleField.getText(),
+                    detailField.getText()
+            );
+            setStatus("Added " + titleField.getText().trim());
+            idField.setText("");
+            titleField.setText("");
+            detailField.setText("");
+            refreshTable();
+        } catch (IllegalArgumentException ex) {
+            showError("Cannot add item", ex.getMessage());
+        }
+    }
+
+    private void onBorrow() {
+        String itemId = selectedItemId();
+        if (itemId == null) return;
+        String memberId = ((String) memberBox.getSelectedItem()).split(" - ")[0];
+        try {
+            controller.borrow(itemId, memberId);
+            setStatus(itemId + " borrowed by " + memberId);
+            refreshTable();
+        } catch (ItemNotAvailableException ex) {
+            showError("Cannot borrow", ex.getMessage());
+        } catch (MemberNotFoundException ex) {
+            showError("Unknown member", ex.getMessage());
+        }
+    }
+
+    private void onReturn() {
+        String itemId = selectedItemId();
+        if (itemId == null) return;
+        try {
+            controller.giveBack(itemId);
+            setStatus(itemId + " returned");
+            refreshTable();
+        } catch (ItemNotAvailableException ex) {
+            showError("Cannot return", ex.getMessage());
+        }
+    }
+
+    private String selectedItemId() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Select a row in the table first.",
+                    "Nothing selected",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return null;
+        }
+        return (String) tableModel.getValueAt(row, 0);
+    }
+
+    private void showError(String title, String message) {
+        JOptionPane.showMessageDialog(this, message, title, JOptionPane.WARNING_MESSAGE);
+        setStatus(title + ": " + message);
+    }
+
+    private void setStatus(String text) {
+        statusLabel.setText(" " + text);
+    }
+
+    private void loadMembers() {
+        memberBox.removeAllItems();
+        for (Member m : controller.getMembers()) {
+            memberBox.addItem(m.getMemberId() + " - " + m.getName());
+        }
     }
 
     private void refreshTable() {
         tableModel.setRowCount(0);
-        for (LibraryItem item : library.getItems()) {
+        for (LibraryItem item : controller.getItems()) {
             tableModel.addRow(new Object[]{
                     item.getId(),
                     item.getTitle(),
                     item.getClass().getSimpleName(),
                     detailOf(item),
-                    item.isBorrowed() ? "On loan" : "Available"
+                    item.isBorrowed() ? "On loan: " + item.getBorrower().getName() : "Available"
             });
         }
     }
