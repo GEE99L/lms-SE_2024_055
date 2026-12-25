@@ -1,4 +1,11 @@
-.DS_Store
 out/
-lib/*.jar
+build/
+target/
+*.class
 lms.db
+*.jar
+!lib/.gitkeep
+.idea/
+*.iml
+.vscode/
+.DS_Store

@@ -71,7 +71,7 @@ public class Library {
         findItem(itemId).returnItem();
     }
 
-    public void reserveIfPossible(LibraryItem item, Member member) {
+    public synchronized void reserveIfPossible(LibraryItem item, Member member) {
         if (item instanceof Reservable r) {
             r.reserve(member);
         } else {
